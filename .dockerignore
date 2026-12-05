@@ -1,0 +1,9 @@
+node_modules
+data
+workspace/raw/*
+workspace/output/*
+workspace/images/*
+workspace/audio/*
+*.zip
+*.log
+.env

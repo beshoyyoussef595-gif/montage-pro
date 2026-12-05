@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: montage-pro-studio
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: CLOUD_MODE
+        value: "1"
+      - key: AI_PROVIDER
+        value: free
