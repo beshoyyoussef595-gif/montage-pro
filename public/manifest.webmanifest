@@ -1,0 +1,20 @@
+{
+  "name": "مونتاج برو — استوديو المونتاج بالذكاء الاصطناعي",
+  "short_name": "مونتاج برو",
+  "description": "برنامج مونتاج فيديوهات لغاية 20 دقيقة وتوليد صور احترافية باستخدام Gemini و ElevenLabs",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

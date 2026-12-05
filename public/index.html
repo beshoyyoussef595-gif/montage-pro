@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مونتاج برو" />
+  <title>مونتاج برو — استوديو المونتاج بالذكاء الاصطناعي</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="/icon.svg" alt="MontagePro" class="brand-logo" />
+        <div>
+          <div class="brand-title">مونتاج برو</div>
+          <div class="brand-sub">فيديو لحد 20 دقيقة + صور AI</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnStatusAi" class="status-pill" title="محرك الذكاء الاصطناعي" onclick="switchTab('settings')">
+          <span class="dot ok" id="dotAi"></span>
+          <span id="lblStatusAi">مجاني</span>
+        </button>
+        <button id="btnOpenQr" class="icon-btn" title="فتح على الموبايل (QR)">📱</button>
+      </div>
+    </header>
+
+    <!-- Missing Keys Banner (only shown if user selects a keyed provider without entering its key) -->
+    <div id="setupBanner" class="setup-banner hidden">
+      <div>
+        <strong>⚡ اختر محركك:</strong> شغّال مجاناً بدون مفتاح أو اربط <b>Groq / OpenRouter / Gemini</b> في الإعدادات.
+      </div>
+      <button class="btn btn-sm btn-accent" onclick="switchTab('settings')">الإعدادات</button>
+    </div>
+
+    <!-- Main Content Views -->
+    <main class="main-content">
+
+      <!-- ==================== TAB 1: VIDEO STUDIO ==================== -->
+      <section id="tab-video" class="tab-panel active">
+        <!-- Live Active Job Card -->
+        <div id="activeJobCard" class="card live-job-card hidden">
+          <div class="live-job-head">
+            <div>
+              <span class="badge badge-live" id="liveJobBadge">جاري المونتاج</span>
+              <h3 id="liveJobTitle" class="live-job-title">مشروع مونتاج</h3>
+            </div>
+            <button id="btnCancelJob" class="btn btn-sm btn-danger">إيقاف ✕</button>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="liveJobProgressBar" style="width: 5%"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="liveJobMessage">جاري التجهيز...</span>
+            <strong id="liveJobPercent">5%</strong>
+          </div>
+          <div id="liveJobCompletedActions" class="live-done-actions hidden">
+            <button class="btn btn-primary btn-full" id="btnViewFinishedJob">🎬 مشاهدة وتحميل الفيديو الآن</button>
+          </div>
+        </div>
+
+        <!-- Script Review & Directing Card (shown when awaiting_approval) -->
+        <div id="reviewCard" class="card review-card hidden">
+          <div class="card-head">
+            <h3>📝 مراجعة وتوجيه السكربت والمشاهد</h3>
+            <span class="badge badge-warn" id="reviewSceneCount">0 مشهد</span>
+          </div>
+          <p class="hint">تقدر تعدّل أي جملة بإيدك، أو تكتب توجيه سريع لـ Gemini يعدّل السكربت كله، وبعدها تدوس ابدأ المونتاج.</p>
+
+          <div class="revise-box">
+            <input type="text" id="revisePromptInput" placeholder="مثلاً: خلّي البداية أقوى وأضف تشويق أكتر في النص..." />
+            <button id="btnReviseWithGemini" class="btn btn-secondary">✨ عدّل بـ Gemini</button>
+          </div>
+
+          <div id="reviewScenesList" class="scenes-list"></div>
+
+          <div class="action-row sticky-review-actions">
+            <button id="btnApproveRender" class="btn btn-success btn-full">✅ اعتمد السكربت وابدأ المونتاج الآن</button>
+          </div>
+        </div>
+
+        <!-- Step 1: Source Media -->
+        <div class="card">
+          <div class="card-head">
+            <span class="step-num">1</span>
+            <h3>مصدر الفيديو والصور</h3>
+          </div>
+
+          <label class="field-label">رابط يوتيوب (يحمّل الفيديو الأصلي تلقائياً)</label>
+          <div class="input-with-btn">
+            <input type="url" id="ytUrlInput" dir="ltr" placeholder="https://www.youtube.com/watch?v=..." />
+            <button type="button" class="btn btn-ghost btn-sm" id="btnPasteYt">لصق</button>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+            <button type="button" class="btn btn-secondary btn-sm btn-full" id="btnDownloadYtNow">⬇️ تحميل الفيديو الأصلي من اللينك الآن</button>
+          </div>
+          <div id="ytDownloadStatus" class="hidden" style="margin-top:8px">
+            <div class="progress-wrap">
+              <div class="progress-bar" id="ytDlProgressBar" style="width:5%"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="ytDlMessage">جاري التحميل...</span>
+              <strong id="ytDlPercent">0%</strong>
+            </div>
+          </div>
+          <div id="ytDownloadedCard" class="hidden" style="margin-top:10px"></div>
+
+          <div class="divider-text"><span>أو / ومع</span></div>
+
+          <label class="field-label">رفع فيديوهات أو صور من الموبايل</label>
+          <label class="upload-zone" for="mediaUploadInput">
+            <input type="file" id="mediaUploadInput" accept="video/*,image/*" multiple hidden />
+            <div class="upload-icon">📤</div>
+            <div class="upload-title">اضغط لاختيار فيديوهات أو صور من معرض الموبايل</div>
+            <div class="upload-sub">يدعم MP4, MOV, JPG, PNG حتى 2 جيجا للملف</div>
+          </label>
+          <div id="uploadProgressWrap" class="progress-wrap hidden" style="margin-top:10px">
+            <div class="progress-bar" id="uploadProgressBar" style="width:0%"></div>
+          </div>
+          <div id="uploadedFilesList" class="chips-files"></div>
+
+          <label class="toggle-row" style="margin-top:12px">
+            <div>
+              <div class="toggle-title">🎨 توليد مشاهد صور بالذكاء الاصطناعي (AI B-Roll)</div>
+              <div class="toggle-sub">تقدر تعمل فيديو كامل من فكرة فقط بدون فيديو خام، أو تدمج صور AI مع فيديوهاتك</div>
+            </div>
+            <input type="checkbox" id="chkPreferAiImages" class="switch" />
+          </label>
+        </div>
+
+        <!-- Step 2: Direction & Topic -->
+        <div class="card">
+          <div class="card-head">
+            <span class="step-num">2</span>
+            <h3>الفكرة وتوجيه المونتاج (بسهولة)</h3>
+          </div>
+
+          <label class="field-label">عنوان أو فكرة الفيديو</label>
+          <input type="text" id="topicInput" placeholder="مثلاً: القصة الحقيقية وراء أخطر سر في هوليوود..." />
+
+          <label class="field-label" style="margin-top:12px">اختر أسلوب المونتاج بضغطة واحدة</label>
+          <div class="pill-grid" id="stylePresetGrid">
+            <button type="button" class="pill active" data-style="viral">🔥 فيرال ومشوّق</button>
+            <button type="button" class="pill" data-style="storytelling">🎬 قصصي سينمائي</button>
+            <button type="button" class="pill" data-style="analytical">🧠 تحليلي عميق</button>
+            <button type="button" class="pill" data-style="news">⚡ إخباري سريع</button>
+            <button type="button" class="pill" data-style="comedy">😄 ساخر وخفيف</button>
+          </div>
+
+          <label class="field-label" style="margin-top:12px">توجيهات إضافية للمخرج (اختياري)</label>
+          <textarea id="instructionsInput" rows="2" placeholder="مثلاً: ابدأ بسؤال صادم في أول 3 ثواني، خلي الكلام باللهجة المصرية، ركّز على لحظة التحول..."></textarea>
+          <div class="quick-tags">
+            <button type="button" class="qtag" data-add="ابدأ بهوك صادم في أول 3 ثواني">+ هوك صادم</button>
+            <button type="button" class="qtag" data-add="استخدم لهجة مصرية طبيعية وجذابة">+ لهجة مصرية</button>
+            <button type="button" class="qtag" data-add="خلي الرتم سريع جداً بدون ملل">+ رتم سريع</button>
+            <button type="button" class="qtag" data-add="اختم بسؤال قوي للتعليقات واشتراك">+ خاتمة للتفاعل</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Duration (up to 20 min), Language & Format -->
+        <div class="card">
+          <div class="card-head">
+            <span class="step-num">3</span>
+            <h3>المدة (لغاية 20 دقيقة) واللغة والشكل</h3>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label class="field-label">شكل الفيديو</label>
+              <div class="seg-control" id="formatToggle">
+                <button type="button" class="seg active" data-val="long">📺 عريض 16:9</button>
+                <button type="button" class="seg" data-val="short">📱 شورتس 9:16</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">لغة الفيديو والصوت</label>
+              <div class="seg-control" id="langToggle">
+                <button type="button" class="seg active" data-val="ar">🇪🇬 عربي</button>
+                <button type="button" class="seg" data-val="en">🇺🇸 English</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="duration-header">
+            <label class="field-label" style="margin:0">مدة الفيديو المستهدفة</label>
+            <span class="duration-badge" id="durationDisplay">3 دقائق</span>
+          </div>
+          <input type="range" id="durationSlider" min="0.5" max="20" step="0.5" value="3" class="range-slider" />
+          <div class="quick-durations">
+            <button type="button" class="dchip" data-min="0.5">30 ث</button>
+            <button type="button" class="dchip" data-min="1">1 د</button>
+            <button type="button" class="dchip active" data-min="3">3 د</button>
+            <button type="button" class="dchip" data-min="8">8 د</button>
+            <button type="button" class="dchip" data-min="12">12 د</button>
+            <button type="button" class="dchip" data-min="15">15 د</button>
+            <button type="button" class="dchip" data-min="20">20 د</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Audio, Music & Pro Options -->
+        <details class="card accordion-card" open>
+          <summary class="card-head accordion-head">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="step-num">4</span>
+              <h3>الصوت والموسيقى واللمسات الاحترافية</h3>
+            </div>
+            <span class="chev">▾</span>
+          </summary>
+
+          <div class="accordion-body">
+            <label class="field-label">صوت المعلق (الصوت المحلي المجاني بلا حدود ⚡ — لا يستهلك باقة Gemini!)</label>
+            <div class="input-with-btn">
+              <select id="videoVoiceSelect">
+                <option value="local:auto">⚡ تلقائي محلي مجاني بلا حدود (موصى به)</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnPreviewVoiceVideo" title="استماع للصوت">🔊</button>
+            </div>
+
+            <label class="field-label" style="margin-top:12px">الموسيقى الخلفية (تُخفض تلقائياً مع الصوت)</label>
+            <div class="input-with-btn">
+              <select id="bgmSelect">
+                <option value="">بدون موسيقى</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnPreviewBgm" title="استماع">🔊</button>
+              <label class="btn btn-ghost btn-sm" for="bgmUploadInput" title="رفع موسيقى">➕</label>
+              <input type="file" id="bgmUploadInput" accept="audio/*" hidden />
+            </div>
+
+            <div class="toggles-group">
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-title">💬 كابشن وترجمة مدمجة احترافية</div>
+                  <div class="toggle-sub">خط عربي وإنجليزي واضح ومتزامن مع الكلام</div>
+                </div>
+                <input type="checkbox" id="chkBurnCaptions" class="switch" checked />
+              </label>
+
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-title">🔊 مؤثرات انتقال صوتية سينمائية (مجانية)</div>
+                  <div class="toggle-sub">مؤثرات Whoosh احترافية بين المشاهد بدون أي تكلفة</div>
+                </div>
+                <input type="checkbox" id="chkEnableSfx" class="switch" checked />
+              </label>
+
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-title">🎞️ دمج مقاطع أصلية من الفيديو (Original Clips)</div>
+                  <div class="toggle-sub">يتبادل التعليق الصوتي مع مقاطع قصيرة بصوت الفيديو الأصلي</div>
+                </div>
+                <input type="checkbox" id="chkOriginalClips" class="switch" checked />
+              </label>
+
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-title">🖼️ تصميم صورة مصغرة (Thumbnail) تلقائياً</div>
+                  <div class="toggle-sub">يولّد صورة مصغرة احترافية جاهزة لليوتيوب مع الفيديو</div>
+                </div>
+                <input type="checkbox" id="chkAutoThumb" class="switch" checked />
+              </label>
+
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-title">📊 شريط التقدم الأصفر الاحترافي</div>
+                  <div class="toggle-sub">شريط متابعة جذاب أسفل الفيديو لزيادة المشاهدة</div>
+                </div>
+                <input type="checkbox" id="chkProgressBar" class="switch" checked />
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <!-- Big Launch CTA Buttons -->
+        <div class="cta-stack">
+          <button id="btnStartAuto" class="btn btn-primary btn-xl btn-full">
+            ⚡ ابدأ المونتاج تلقائياً (ضغطة واحدة)
+          </button>
+          <button id="btnStartReview" class="btn btn-secondary btn-lg btn-full">
+            📝 اكتب السكربت الأول عشان أراجعه وأوجّهه
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: AI IMAGE & THUMBNAIL STUDIO ==================== -->
+      <section id="tab-images" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <span class="step-num">🎨</span>
+            <h3>استوديو الصور والصور المصغرة (Gemini AI)</h3>
+          </div>
+          <p class="hint">اكتب فكرة الصورة بالعربي أو الإنجليزي، واختار المقاس والستايل، والبرنامج هيطلعلك صورة احترافية جاهزة لليوتيوب أو للفيديوهات.</p>
+
+          <label class="field-label">وصف الصورة المطلوبة</label>
+          <textarea id="imgPromptInput" rows="3" placeholder="مثلاً: صورة مصغرة يوتيوب لشخص مصدوم أمام شاشة خضراء وحمراء مع إضاءة سينمائية درامية..."></textarea>
+
+          <label class="field-label" style="margin-top:12px">ستايل الصورة</label>
+          <div class="pill-grid" id="imgStyleGrid">
+            <button type="button" class="pill active" data-istyle="thumbnail">🔥 صورة مصغرة يوتيوب</button>
+            <button type="button" class="pill" data-istyle="cinematic">🎬 سينمائي واقعي</button>
+            <button type="button" class="pill" data-istyle="3d">🧊 ثلاثي الأبعاد 3D</button>
+            <button type="button" class="pill" data-istyle="digital_art">🎨 رسم رقمي</button>
+            <button type="button" class="pill" data-istyle="portrait">📸 بورتريه استوديو</button>
+          </div>
+
+          <label class="field-label" style="margin-top:12px">مقاس الصورة</label>
+          <div class="seg-control" id="imgRatioToggle">
+            <button type="button" class="seg active" data-val="16:9">16:9 يوتيوب</button>
+            <button type="button" class="seg" data-val="9:16">9:16 شورتس</button>
+            <button type="button" class="seg" data-val="1:1">1:1 مربع</button>
+            <button type="button" class="seg" data-val="4:5">4:5 إنستا</button>
+          </div>
+
+          <label class="field-label" style="margin-top:12px">صورة مرجعية من الموبايل (اختياري)</label>
+          <div class="input-with-btn">
+            <label class="btn btn-ghost btn-full" for="imgRefInput" id="imgRefLabel">📷 اختر صورة مرجعية (اختياري)</label>
+            <input type="file" id="imgRefInput" accept="image/*" hidden />
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="btnClearImgRef">✕</button>
+          </div>
+
+          <button id="btnGenerateImage" class="btn btn-primary btn-xl btn-full" style="margin-top:14px">
+            ✨ توليد الصورة الآن
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>🖼️ معرض الصور المولّدة</h3>
+            <button class="btn btn-ghost btn-sm" onclick="loadImagesGallery()">تحديث</button>
+          </div>
+          <div id="imagesGalleryGrid" class="gallery-grid">
+            <div class="empty-state">لا توجد صور مولّدة بعد — جرّب تصمم أول صورة فوق!</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: LIBRARY / MY WORK ==================== -->
+      <section id="tab-library" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>📁 فيديوهاتي ومشاريعي</h3>
+            <button class="btn btn-ghost btn-sm" onclick="loadJobsLibrary()">تحديث 🔄</button>
+          </div>
+          <div id="jobsLibraryList" class="library-list">
+            <div class="empty-state">جاري تحميل مكتبة الأعمال...</div>
+          </div>
+        </div>
+
+        <div id="legacyVideosCard" class="card hidden">
+          <div class="card-head">
+            <h3>🎞️ فيديوهات سابقة في مجلد المونتاج</h3>
+          </div>
+          <div id="legacyVideosList" class="library-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS & AI PROVIDERS ==================== -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card api-card">
+          <div class="card-head">
+            <span class="api-icon gemini-bg">🤖</span>
+            <div>
+              <h3>محرك الذكاء الاصطناعي (بدائل مجانية غير Gemini!)</h3>
+              <div class="hint" style="margin:0">اختر المحرك اللي يريحك — كلهم بيشتغلوا مع الصوت المحلي المجاني بلا حدود!</div>
+            </div>
+          </div>
+
+          <label class="field-label">اختر المزوّد:</label>
+          <div class="pill-grid" id="aiProviderGrid" style="margin-bottom:14px">
+            <button type="button" class="pill active" data-provider="free">🆓 مجاني بدون مفتاح</button>
+            <button type="button" class="pill" data-provider="groq">⚡ Groq (14,400 طلب/يوم مجاناً)</button>
+            <button type="button" class="pill" data-provider="openrouter">🌐 OpenRouter مجاني</button>
+            <button type="button" class="pill" data-provider="gemini">✦ Gemini</button>
+          </div>
+
+          <!-- Panel: Free Zero-Key -->
+          <div id="providerPanel-free" class="provider-panel">
+            <div class="setup-banner" style="margin:0 0 10px;font-size:13px">
+              <div>
+                ✅ <strong>جاهز للعمل فوراً بدون أي مفتاح وبدون تسجيل وبدون انتهاء باقة!</strong><br/>
+                يكتب السكربت ويولّد الصور مجاناً + يركّب الصوت المحلي العصبي بلا حدود.
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel: Groq Free -->
+          <div id="providerPanel-groq" class="provider-panel hidden">
+            <div class="setup-banner" style="margin:0 0 12px;font-size:12.5px">
+              <div>⚡ <strong>أقوى وأسرع بديل مجاني لجيميناي!</strong> مفتاح مجاني بالجيميل (بدون فيزا — 14,400 طلب يومياً):</div>
+              <a href="https://console.groq.com/keys" target="_blank" rel="noopener" class="btn btn-sm btn-accent">مفتاح Groq مجاني</a>
+            </div>
+            <label class="field-label">مفتاح Groq API Key</label>
+            <div class="input-with-btn">
+              <input type="password" id="setGroqKey" dir="ltr" placeholder="gsk_..." autocomplete="off" />
+              <button type="button" class="btn btn-ghost btn-sm" onclick="toggleSecret('setGroqKey')">👁️</button>
+            </div>
+            <label class="field-label" style="margin-top:10px">موديل Groq</label>
+            <select id="setGroqModel" dir="ltr">
+              <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (الأقوى — موصى به)</option>
+              <option value="qwen/qwen3-32b">qwen/qwen3-32b (ممتاز للعربي)</option>
+              <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (سريع جداً)</option>
+            </select>
+          </div>
+
+          <!-- Panel: OpenRouter Free -->
+          <div id="providerPanel-openrouter" class="provider-panel hidden">
+            <div class="setup-banner" style="margin:0 0 12px;font-size:12.5px">
+              <div>🌐 مفتاح مجاني لموديلات DeepSeek و Llama و Qwen المجانية:</div>
+              <a href="https://openrouter.ai/keys" target="_blank" rel="noopener" class="btn btn-sm btn-accent">مفتاح OpenRouter</a>
+            </div>
+            <label class="field-label">مفتاح OpenRouter API Key</label>
+            <div class="input-with-btn">
+              <input type="password" id="setOpenrouterKey" dir="ltr" placeholder="sk-or-..." autocomplete="off" />
+              <button type="button" class="btn btn-ghost btn-sm" onclick="toggleSecret('setOpenrouterKey')">👁️</button>
+            </div>
+            <label class="field-label" style="margin-top:10px">الموديل المجاني</label>
+            <select id="setOpenrouterModel" dir="ltr">
+              <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (Free)</option>
+              <option value="deepseek/deepseek-chat-v3-0324:free">DeepSeek V3 (Free)</option>
+              <option value="qwen/qwen-2.5-72b-instruct:free">Qwen 2.5 72B (Free — ممتاز للعربي)</option>
+            </select>
+          </div>
+
+          <!-- Panel: Gemini -->
+          <div id="providerPanel-gemini" class="provider-panel hidden">
+            <div class="setup-banner" style="margin:0 0 12px;font-size:12.5px">
+              <div>💡 مفتاح Gemini API من Google AI Studio:</div>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="btn btn-sm btn-accent">Google AI Studio</a>
+            </div>
+            <label class="field-label">مفتاح Gemini API Key</label>
+            <div class="input-with-btn">
+              <input type="password" id="setGeminiKey" dir="ltr" placeholder="AIzaSy..." autocomplete="off" />
+              <button type="button" class="btn btn-ghost btn-sm" onclick="toggleSecret('setGeminiKey')">👁️</button>
+            </div>
+            <div class="two-col" style="margin-top:10px">
+              <div>
+                <label class="field-label">موديل التوجيه والسكربت</label>
+                <select id="setGeminiTextModel" dir="ltr">
+                  <option value="gemini-2.5-flash">gemini-2.5-flash (أكبر باقة)</option>
+                  <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+                  <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">موديل الصور</label>
+                <select id="setGeminiImageModel" dir="ltr">
+                  <option value="gemini-3.1-flash-image-preview">gemini-3.1-flash-image-preview</option>
+                  <option value="nano-banana-pro-preview">nano-banana-pro-preview</option>
+                  <option value="gemini-2.5-flash-image">gemini-2.5-flash-image</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="test-row">
+            <button type="button" id="btnTestAi" class="btn btn-secondary btn-sm">⚡ اختبار المحرك المختار</button>
+            <span id="aiTestResult" class="test-result"></span>
+          </div>
+
+          <label class="field-label" style="margin-top:14px">الصوت الافتراضي للمعلق (محلي مجاني بلا حدود ⚡)</label>
+          <div class="input-with-btn">
+            <select id="setGeminiVoice">
+              <option value="local:auto">⚡ تلقائي محلي مجاني بلا حدود (موصى به)</option>
+            </select>
+            <button type="button" id="btnPlayVoicePreview" class="btn btn-ghost btn-sm" title="استماع لعينة الصوت">🔊 استماع</button>
+          </div>
+        </div>
+
+        <!-- Brand & General Settings -->
+        <div class="card">
+          <div class="card-head">
+            <h3>🎬 إعدادات القناة والمونتاج</h3>
+          </div>
+          <label class="field-label">اسم القناة / العلامة المائية على الفيديو (اتركه فارغاً بدون علامة)</label>
+          <input type="text" id="setBrandWatermark" placeholder="مثلاً: اسم قناتك..." />
+
+          <label class="field-label" style="margin-top:10px">أقصى مدة للقطة الواحدة بالثواني (Fair Use — موصى به 6 ثواني)</label>
+          <input type="number" id="setMaxClipSec" min="3" max="12" value="6" />
+
+          <button type="button" id="btnSaveSettings" class="btn btn-primary btn-xl btn-full" style="margin-top:16px">
+            💾 حفظ الإعدادات
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="video" onclick="switchTab('video')">
+        <span class="nav-ico">🎬</span>
+        <span>مونتاج فيديو</span>
+      </button>
+      <button class="nav-item" data-tab="images" onclick="switchTab('images')">
+        <span class="nav-ico">🎨</span>
+        <span>صور AI</span>
+      </button>
+      <button class="nav-item" data-tab="library" onclick="switchTab('library')">
+        <span class="nav-ico">📁</span>
+        <span>أعمالي</span>
+      </button>
+      <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+        <span class="nav-ico">⚙️</span>
+        <span>الربط</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- QR / Mobile Connect Modal -->
+  <div id="qrModal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeQrModal()"></div>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>📱 فتح وتثبيت البرنامج على الموبايل</h3>
+        <button class="icon-btn" onclick="closeQrModal()">✕</button>
+      </div>
+      <div class="qr-body">
+        <img id="qrImage" src="" alt="QR Code" class="qr-img" />
+        <p class="hint" id="tunnelHintText">🌐 شغّال بالباقة (4G/5G) من أي مكان بدون واي فاي! امسح الكود أو انسخ الرابط:</p>
+        <div class="url-box" id="mobileUrlText" dir="ltr">جاري تجهيز الرابط...</div>
+        <div class="action-row" style="width:100%">
+          <button type="button" id="btnCopyMobileUrl" class="btn btn-secondary btn-sm" style="flex:1">📋 نسخ الرابط</button>
+          <button type="button" id="btnRefreshTunnel" class="btn btn-ghost btn-sm">🔄 تجديد الرابط</button>
+        </div>
+        <div id="lanFallbackNote" class="hint" style="margin:2px 0 0;font-size:11.5px"></div>
+        <div class="install-tips">
+          <strong>لتثبيته كأيقونة برنامج على موبايلك:</strong>
+          <ul>
+            <li><b>أندرويد (Chrome):</b> اضغط القائمة (⋮) ثم <b>تثبيت التطبيق / الإضافة للشاشة الرئيسية</b>.</li>
+            <li><b>آيفون (Safari):</b> اضغط زر المشاركة (⬆️) ثم <b>إضافة إلى الشاشة الرئيسية</b>.</li>
+          </ul>
+        </div>
+        <button id="btnPwaInstall" class="btn btn-primary btn-full hidden">📲 تثبيت التطبيق الآن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Preview Modal -->
+  <div id="videoModal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeVideoModal()"></div>
+    <div class="modal-sheet modal-sheet-lg">
+      <div class="modal-head">
+        <h3 id="videoModalTitle">معاينة الفيديو</h3>
+        <button class="icon-btn" onclick="closeVideoModal()">✕</button>
+      </div>
+      <video id="modalVideoPlayer" controls playsinline class="modal-video"></video>
+      <div id="videoModalMeta" class="video-modal-meta"></div>
+      <div id="videoModalSeo" class="seo-box hidden"></div>
+      <div class="action-row" style="margin-top:12px">
+        <a id="modalDownloadLink" class="btn btn-primary btn-full" download>⬇️ تحميل الفيديو للموبايل</a>
+        <a id="modalSrtLink" class="btn btn-secondary hidden" download>💬 SRT</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+  <audio id="previewAudio" hidden></audio>
+
+  <script src="/app.js"></script>
+</body>
+</html>
